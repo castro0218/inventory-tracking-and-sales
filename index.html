@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ShoeStock PH — EU Size &amp; Colorway Inventory Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/>
+            <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>
+            <path d="M16 17h4"/>
+            <path d="M4 13h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ShoeStock <span class="badge-ph">PH</span></h1>
+          <p class="subtitle">Offline EU Size &amp; Colorway Inventory</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Main Views">
+        <button class="tab-btn active" data-tab="inventory" role="tab" aria-selected="true">
+          Inventory
+        </button>
+        <button class="tab-btn" data-tab="sales" role="tab" aria-selected="false">
+          Sales <span class="pill-count" id="salesCountBadge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+          Stock History <span class="pill-count" id="historyCountBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" id="btnRecordSale" title="Mag-record ng benta">
+          ₱ Record Sale
+        </button>
+        <button class="btn btn-secondary btn-sm" id="btnQuickAdjust" title="Mabilisang Stock In / Out">
+          ± Quick Stock
+        </button>
+        <button class="btn btn-primary btn-sm" id="btnAddShoe">
+          + Add Shoe / Colorway
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Summary KPI Strip -->
+      <section class="kpi-grid" aria-label="Inventory Summary">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Pairs in Stock</span>
+          <strong class="kpi-value" id="kpiTotalPairs">0</strong>
+          <span class="kpi-meta" id="kpiSizeRange">EU 38–46 active</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Models &amp; Colorways</span>
+          <strong class="kpi-value" id="kpiColorways">0</strong>
+          <span class="kpi-meta" id="kpiModels">0 shoe models</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Stock Cost</span>
+          <strong class="kpi-value" id="kpiTotalCost">₱0</strong>
+          <span class="kpi-meta">Based on cost price</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Stock Value</span>
+          <strong class="kpi-value" id="kpiTotalValue">₱0</strong>
+          <span class="kpi-meta">Based on selling price</span>
+        </div>
+        <button class="kpi-card kpi-card-alert" id="kpiLowStockCard" type="button" title="Click to filter low stock items">
+          <span class="kpi-label">Low / Out of Stock Sizes</span>
+          <strong class="kpi-value" id="kpiLowStock">0</strong>
+          <span class="kpi-meta">Click to filter alerts</span>
+        </button>
+      </section>
+
+      <!-- INVENTORY VIEW -->
+      <section id="view-inventory" class="tab-panel active">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="searchInput" placeholder="Search model, brand, colorway, or SKU..." />
+          </div>
+
+          <div class="filter-group">
+            <select id="brandFilter" aria-label="Filter by brand">
+              <option value="ALL">All Brands</option>
+            </select>
+
+            <select id="modelFilter" aria-label="Filter by shoe model">
+              <option value="ALL">All Shoe Models</option>
+            </select>
+
+            <select id="stockFilter" aria-label="Filter by stock status">
+              <option value="ALL">All Stock Status</option>
+              <option value="LOW">Has Low Stock</option>
+              <option value="OUT">Has Out of Stock</option>
+              <option value="IN_STOCK">In Stock Only</option>
+            </select>
+
+            <select id="sizeFilter" aria-label="Filter by EU size availability">
+              <option value="ALL">All EU Sizes</option>
+            </select>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btnClearInventoryFilters">Clear</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleViewMode" title="Switch between Box Grid and List view">View: Box</button>
+          </div>
+        </div>
+
+        <div id="inventoryList" class="inventory-grid"></div>
+
+        <div id="emptyInventory" class="empty-state hidden">
+          <h3>Walang nahanap na sapatos</h3>
+          <p>Mag-add ng bagong shoe model &amp; colorway o baguhin ang search filters.</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary" id="btnEmptyAdd">+ Add Shoe / Colorway</button>
+            <button class="btn btn-secondary" id="btnLoadSampleEmpty">Load Sample Data</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SALES VIEW -->
+      <section id="view-sales" class="tab-panel hidden">
+        <div class="sales-period-grid" aria-label="Sales Period Breakdown">
+          <button type="button" class="kpi-card period-card" data-sales-period="TODAY">
+            <span class="kpi-label">Today (Recent)</span>
+            <strong class="kpi-value" id="salesTodayAmount">₱0</strong>
+            <span class="kpi-meta" id="salesTodayMeta">0 pairs &middot; Click to filter</span>
+          </button>
+          <button type="button" class="kpi-card period-card" data-sales-period="YESTERDAY">
+            <span class="kpi-label">Yesterday Sales</span>
+            <strong class="kpi-value" id="salesYesterdayAmount">₱0</strong>
+            <span class="kpi-meta" id="salesYesterdayMeta">0 pairs &middot; Click to filter</span>
+          </button>
+          <button type="button" class="kpi-card period-card" data-sales-period="LAST_7_DAYS">
+            <span class="kpi-label">Last 7 Days</span>
+            <strong class="kpi-value" id="sales7DaysAmount">₱0</strong>
+            <span class="kpi-meta" id="sales7DaysMeta">0 pairs &middot; Click to filter</span>
+          </button>
+          <button type="button" class="kpi-card period-card active" data-sales-period="ALL">
+            <span class="kpi-label">All Recent Sales</span>
+            <strong class="kpi-value" id="salesAllAmount">₱0</strong>
+            <span class="kpi-meta" id="salesAllMeta">0 pairs &middot; Show all</span>
+          </button>
+        </div>
+
+        <div class="sales-kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Sales (Revenue)</span>
+            <strong class="kpi-value" id="salesTotalRevenue">₱0</strong>
+            <span class="kpi-meta" id="salesOrderCount">0 transactions</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Pairs Sold</span>
+            <strong class="kpi-value" id="salesPairsSold">0</strong>
+            <span class="kpi-meta">Across all EU sizes</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Profit (Tubo)</span>
+            <strong class="kpi-value" id="salesTotalProfit">₱0</strong>
+            <span class="kpi-meta" id="salesTotalCostMeta">Cost: ₱0</span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="salesSearchInput" placeholder="Search sales by shoe, colorway, customer, or note..." />
+          </div>
+
+          <div class="filter-group">
+            <select id="salesPeriodFilter" aria-label="Filter by date period">
+              <option value="ALL">All Recent Sales</option>
+              <option value="TODAY">Today</option>
+              <option value="YESTERDAY">Yesterday</option>
+              <option value="LAST_7_DAYS">Last 7 Days</option>
+              <option value="LAST_30_DAYS">Last 30 Days</option>
+            </select>
+            <select id="salesPaymentFilter" aria-label="Filter by payment method">
+              <option value="ALL">All Payments</option>
+              <option value="Cash">Cash</option>
+              <option value="GCash">GCash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="COD / Online">COD / Online</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" id="btnExportSalesCsv">Export Sales CSV</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Shoe &amp; Colorway</th>
+                <th>EU Size</th>
+                <th>Qty</th>
+                <th>Total Sale</th>
+                <th>Profit (Tubo)</th>
+                <th>Customer / Payment</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody"></tbody>
+          </table>
+          <div id="emptySales" class="empty-state hidden">
+            <h3>Wala pang recorded sales</h3>
+            <p>I-click ang "₱ Record Sale" o ang "₱ Sell" button sa sapatos kapag may bumili.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section id="view-history" class="tab-panel hidden">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input type="search" id="historySearchInput" placeholder="Search history by shoe, colorway, size, or note..." />
+          </div>
+
+          <div class="filter-group">
+            <select id="historyTypeFilter" aria-label="Filter by movement type">
+              <option value="ALL">All Movements</option>
+              <option value="IN">Stock In (+)</option>
+              <option value="OUT">Stock Out (-)</option>
+              <option value="ADJUST">Adjustment</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" id="btnExportHistoryCsv">Export History CSV</button>
+            <button class="btn btn-danger-outline btn-sm" id="btnClearHistory">Delete All</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Type</th>
+                <th>Shoe &amp; Colorway</th>
+                <th>EU Size</th>
+                <th>Qty</th>
+                <th>Stock Change</th>
+                <th>Note / Reference</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+          <div id="emptyHistory" class="empty-state hidden">
+            <h3>Wala pang Stock In / Stock Out records</h3>
+            <p>Mag-click ng kahit anong EU size sa Inventory o gamitin ang "± Quick Stock" para mag-record.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer / Data Backup Controls -->
+    <footer class="footer-bar">
+      <div class="footer-status">
+        <span class="dot-saved"></span>
+        <span>Auto-saved locally in browser (Offline ready)</span>
+      </div>
+      <div class="footer-actions">
+        <button class="btn-link" id="btnExportInventoryCsv">Export Inventory CSV</button>
+        <button class="btn-link" id="btnBackupJson">Backup JSON</button>
+        <label class="btn-link file-label">
+          Restore JSON
+          <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+        </label>
+        <button class="btn-link" id="btnResetDemo">Load Sample Data</button>
+        <button class="btn-link text-danger" id="btnClearAll">Clear All</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: Add / Edit Shoe & Colorway -->
+  <div class="modal-backdrop hidden" id="shoeModal" role="dialog" aria-modal="true" aria-labelledby="shoeModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="shoeModalTitle">Add Shoe / Colorway</h2>
+        <button class="icon-close" data-close="shoeModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="shoeForm">
+        <input type="hidden" id="editVariantId" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="inputBrand">Brand *</label>
+            <input type="text" id="inputBrand" list="brandSuggestions" placeholder="e.g. Nike, Adidas, New Balance" required />
+            <datalist id="brandSuggestions">
+              <option value="Nike"></option>
+              <option value="Adidas"></option>
+              <option value="New Balance"></option>
+              <option value="Jordan"></option>
+              <option value="ASICS"></option>
+              <option value="Puma"></option>
+              <option value="Converse"></option>
+              <option value="Vans"></option>
+              <option value="Onitsuka Tiger"></option>
+            </datalist>
+          </div>
+          <div class="form-field">
+            <label for="inputModel">Shoe Model *</label>
+            <input type="text" id="inputModel" placeholder="e.g. Air Force 1 '07, Samba OG" required />
+          </div>
+          <div class="form-field">
+            <label for="inputColorway">Colorway *</label>
+            <input type="text" id="inputColorway" placeholder="e.g. Triple White, Panda, Bred" required />
+          </div>
+          <div class="form-field">
+            <label for="inputSku">SKU / Style Code</label>
+            <input type="text" id="inputSku" placeholder="Auto-generated if blank (e.g. NK-AF1-WHT)" />
+          </div>
+          <div class="form-field">
+            <label for="inputCategory">Category</label>
+            <select id="inputCategory">
+              <option value="Lifestyle / Sneakers">Lifestyle / Sneakers</option>
+              <option value="Running">Running</option>
+              <option value="Basketball">Basketball</option>
+              <option value="Training">Training</option>
+              <option value="Slides / Sandals">Slides / Sandals</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="inputCostPrice">Cost Price / Puhunan (₱)</label>
+            <input type="number" id="inputCostPrice" min="0" step="1" placeholder="e.g. 3800" />
+          </div>
+          <div class="form-field">
+            <label for="inputPrice">Selling Price (₱) *</label>
+            <input type="number" id="inputPrice" min="0" step="1" placeholder="e.g. 5495" required />
+          </div>
+          <div class="form-field">
+            <label for="inputLowThreshold">Low Stock Alert (&le; pairs per size)</label>
+            <input type="number" id="inputLowThreshold" min="0" max="50" value="2" />
+          </div>
+        </div>
+
+        <div class="sale-summary-box" id="shoeProfitPreviewBox" style="margin-top: 12px;">
+          <div>Possible Profit / Pair: <strong id="shoeProfitPerPair">₱0</strong></div>
+          <div>Total Possible Profit (<span id="shoeTotalPairsPreview">0</span> pairs): <strong id="shoeTotalProfit">₱0</strong></div>
+        </div>
+
+        <div class="image-upload-section">
+          <label>Shoe Picture (Optional)</label>
+          <div class="image-upload-row">
+            <div class="image-preview-box" id="imagePreviewBox">
+              <img id="imagePreviewImg" class="hidden" alt="Shoe preview" />
+              <span id="imagePreviewEmpty" class="muted-text">No photo</span>
+            </div>
+            <div class="image-upload-controls">
+              <div class="image-upload-btns">
+                <label class="btn btn-secondary btn-xs file-label">
+                  Upload Photo
+                  <input type="file" id="inputImageFile" accept="image/*" hidden />
+                </label>
+                <button type="button" class="btn btn-danger-outline btn-xs hidden" id="btnRemoveImage">Remove Photo</button>
+              </div>
+              <input type="url" id="inputImageUrl" placeholder="Or paste image URL (https://...)" />
+              <span class="muted-text">Auto-compressed para kasya sa offline browser storage.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="size-editor-section">
+          <div class="size-editor-head">
+            <div>
+              <strong>EU Size Quantities</strong>
+              <span class="muted-text" id="sizeEditorHint">Default EU 38–46 (pwede magdagdag ng ibang EU size)</span>
+            </div>
+            <div class="size-editor-tools">
+              <button type="button" class="btn btn-secondary btn-xs" id="btnAddCustomSize">+ Custom EU Size</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="btnFillOneEach">Set All = 1</button>
+              <button type="button" class="btn btn-danger-outline btn-xs" id="btnResetAllSizes">Reset = 0</button>
+            </div>
+          </div>
+          <div class="size-inputs-grid" id="sizeInputsGrid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="shoeModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveShoe">Save Shoe Colorway</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Stock In / Stock Out / Adjust -->
+  <div class="modal-backdrop hidden" id="stockModal" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="stockModalTitle">Stock In / Stock Out</h2>
+        <button class="icon-close" data-close="stockModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="stockForm">
+        <div class="form-field">
+          <label for="stockVariantSelect">Shoe &amp; Colorway *</label>
+          <select id="stockVariantSelect" required></select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="stockSizeSelect">EU Size *</label>
+            <select id="stockSizeSelect" required></select>
+          </div>
+          <div class="form-field">
+            <label>Current Stock</label>
+            <div class="current-stock-pill" id="stockCurrentDisplay">0 pairs</div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Action *</label>
+          <div class="segmented-control" id="stockActionSegment">
+            <button type="button" class="seg-btn active out" data-action="OUT">- Stock Out (Bawas)</button>
+            <button type="button" class="seg-btn in" data-action="IN">+ Stock In (Dagdag)</button>
+            <button type="button" class="seg-btn adjust" data-action="ADJUST">= Set Exact</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="stockQtyInput" id="stockQtyLabel">Quantity (Pairs) *</label>
+          <div class="qty-stepper">
+            <button type="button" class="stepper-btn" id="btnQtyMinus">&minus;</button>
+            <input type="number" id="stockQtyInput" min="0" value="1" required />
+            <button type="button" class="stepper-btn" id="btnQtyPlus">+</button>
+          </div>
+          <small class="muted-text" id="stockPreviewText"></small>
+        </div>
+
+        <div class="form-field">
+          <label for="stockNoteInput">Note / Reason</label>
+          <input type="text" id="stockNoteInput" list="noteSuggestions" placeholder="e.g. Walk-in sale, Shopee order, Restock" />
+          <datalist id="noteSuggestions">
+            <option value="Walk-in sale"></option>
+            <option value="Online order (Shopee/Lazada/IG)"></option>
+            <option value="Supplier restock"></option>
+            <option value="Size exchange"></option>
+            <option value="Physical count adjustment"></option>
+          </datalist>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="stockModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmStock">Confirm Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Image Lightbox -->
+  <div class="modal-backdrop hidden" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="imageModalTitle">Shoe Photo</h2>
+        <button class="icon-close" data-close="imageModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" alt="Shoe full view" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Record Sale -->
+  <div class="modal-backdrop hidden" id="saleModal" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="saleModalTitle">Record Sale (Benta)</h2>
+        <button class="icon-close" data-close="saleModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="saleForm">
+        <div class="form-field">
+          <label for="saleProductSelect">Product (Shoe Model) *</label>
+          <select id="saleProductSelect" required></select>
+        </div>
+
+        <div class="form-field">
+          <label for="saleVariantSelect">Colorway *</label>
+          <select id="saleVariantSelect" required></select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="saleSizeSelect">EU Size *</label>
+            <select id="saleSizeSelect" required></select>
+          </div>
+          <div class="form-field">
+            <label for="saleQtyInput">Qty (Pairs) *</label>
+            <input type="number" id="saleQtyInput" min="1" value="1" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="salePriceInput">Selling Price / Pair (₱) *</label>
+            <input type="number" id="salePriceInput" min="0" step="1" required />
+          </div>
+          <div class="form-field">
+            <label for="salePaymentSelect">Payment Method</label>
+            <select id="salePaymentSelect">
+              <option value="Cash">Cash</option>
+              <option value="GCash">GCash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="COD / Online">COD / Online</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="saleDiscountInput">Discount (₱ Total)</label>
+            <input type="number" id="saleDiscountInput" min="0" step="1" value="0" placeholder="0" />
+          </div>
+          <div class="form-field">
+            <label for="saleDiscountSourceInput">Discount Source / Reason</label>
+            <input type="text" id="saleDiscountSourceInput" list="discountSourceSuggestions" placeholder="e.g. Suki, Voucher, Promo" />
+            <datalist id="discountSourceSuggestions">
+              <option value="Suki / Repeat Buyer"></option>
+              <option value="Shopee / Platform Voucher"></option>
+              <option value="Bundle / 2+ Pairs"></option>
+              <option value="Promo / Sale Event"></option>
+              <option value="Tawad / Manual Discount"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="saleBuyerNameInput">Buyer Name (Optional)</label>
+            <input type="text" id="saleBuyerNameInput" placeholder="e.g. Juan Dela Cruz" />
+          </div>
+          <div class="form-field">
+            <label for="saleCustomerInput">Channel / Type</label>
+            <input type="text" id="saleCustomerInput" list="customerSuggestions" placeholder="e.g. Walk-in, Messenger, Shopee" />
+            <datalist id="customerSuggestions">
+              <option value="Walk-in Customer"></option>
+              <option value="Messenger / IG"></option>
+              <option value="Shopee Order"></option>
+              <option value="TikTok Shop"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="saleNoteInput">Note (Optional)</label>
+          <input type="text" id="saleNoteInput" placeholder="e.g. With box, free socks, discounted" />
+        </div>
+
+        <div class="sale-summary-box" id="salePreviewBox">
+          <div>Total: <strong id="salePreviewTotal">₱0</strong> <span class="muted-text" id="salePreviewDiscount"></span></div>
+          <div>Est. Profit: <strong id="salePreviewProfit">₱0</strong></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="saleModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmSale">Complete Sale</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Edit Product Price -->
+  <div class="modal-backdrop hidden" id="priceModal" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="priceModalTitle">Edit Product Price</h2>
+        <button class="icon-close" data-close="priceModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="priceForm">
+        <input type="hidden" id="editPriceProductKey" />
+        <p class="muted-text" id="editPriceProductInfo" style="margin: 0 0 12px;"></p>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="editProductCostInput">Cost Price / Puhunan (₱)</label>
+            <input type="number" id="editProductCostInput" min="0" step="1" required />
+          </div>
+          <div class="form-field">
+            <label for="editProductPriceInput">Selling Price (₱) *</label>
+            <input type="number" id="editProductPriceInput" min="0" step="1" required />
+          </div>
+        </div>
+
+        <div class="sale-summary-box">
+          <div>Possible Profit / Pair: <strong id="editPriceProfitPreview">₱0</strong></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="priceModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProductPrice">Update Price</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: Product Detail & Colorway Editor -->
+  <div class="modal-backdrop hidden" id="productDetailModal" role="dialog" aria-modal="true" aria-labelledby="productDetailTitle">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div class="product-group-title">
+          <span class="brand-tag" id="productDetailBrand">Brand</span>
+          <h2 id="productDetailTitle">Product Details</h2>
+          <span class="pill-count" id="productDetailColorwayCount">0 colorways</span>
+        </div>
+        <button class="icon-close" data-close="productDetailModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="product-detail-subbar">
+        <div class="product-group-meta" id="productDetailMeta"></div>
+        <div class="card-actions" id="productDetailTopActions"></div>
+      </div>
+      <div class="product-detail-body" id="productDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
